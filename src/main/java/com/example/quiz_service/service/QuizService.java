@@ -3,6 +3,7 @@ package com.example.quiz_service.service;
 
 //import com.example.quiz_service.dao.QuestionDao;
 import com.example.quiz_service.dao.QuizDao;
+import com.example.quiz_service.feign.QuizInterface;
 import com.example.quiz_service.model.QuestionWrapper;
 import com.example.quiz_service.model.Quiz;
 import com.example.quiz_service.model.Response;
@@ -20,56 +21,33 @@ public class QuizService{
 
     @Autowired
     private QuizDao quizDao;
-//    @Autowired
-//    private QuestionDao questionDao;
+
+    @Autowired
+    QuizInterface quizInterface;
 
 
-    public ResponseEntity<String> createQuiz(String category, int numQ, String title) {
+    public ResponseEntity<String> createQuiz(String categoryName, int numQ, String title) {
 
-//        List<Integer> questions = // call generate url from question_service
-//        Quiz quiz = new Quiz();
-//        quiz.setTitle(title);
-//        quiz.setQuestions(questions);
-//        quizDao.save(quiz);
+        List<Integer> questions = quizInterface.getQuestionsForQuiz(categoryName, numQ).getBody();
+        Quiz quiz = new Quiz();
+        quiz.setTitle(title);
+        quiz.setQuestionsIds(questions);
+        quizDao.save(quiz);
 
         return new ResponseEntity<>("Success", HttpStatus.CREATED);
     }
 
     public ResponseEntity<List<QuestionWrapper>> getQuizQuestions(Integer id) {
-//        Optional<Quiz> quiz = quizDao.findById(id);
-//
-//        List<Question> questionsFromDb = quiz.get().getQuestions();
-        List<QuestionWrapper> questionWrappers = new ArrayList<>();
-//        for(Question question: questionsFromDb){
-//            QuestionWrapper qw = new QuestionWrapper(question.getId(),
-//                    question.getQuestionTitle(), question.getOption1(), question.getOption2(), question.getOption3(), question.getOption4());
-//            questionWrappers.add(qw);
-//        }
-        return new ResponseEntity<>(questionWrappers, HttpStatus.OK);
+        Quiz quiz = quizDao.findById(id).get();
+        List<Integer> questionIds = quiz.getQuestionsIds();
+        ResponseEntity<List<QuestionWrapper>> questionWrappers = quizInterface.getQuestionsFromId(questionIds);
+
+        return questionWrappers;
 
     }
 
     public ResponseEntity<Integer> calculateResult(Integer id, List<Response> responses) {
-
-//        Quiz quiz = quizDao.findById(id).get();
-//        List<Question> questions = quiz.getQuestions();
-//
-        int right = 0;
-//
-//        for (Response response : responses) {
-//
-//            for (Question question : questions) {
-//
-//                if (question.getId().equals(response.getId())) {
-//
-//                    if (question.getRightAnswer().equals(response.getResponse())) {
-//                        right++;
-//                    }
-//
-//                }
-//            }
-//        }
-
-        return new ResponseEntity<>(right, HttpStatus.OK);
+        ResponseEntity<Integer> score = quizInterface.getScore(responses);
+        return score;
     }
 }
